@@ -2,13 +2,11 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
 export async function updateSession(request: NextRequest) {
-  console.log("[v0] updateSession: Start")
+  let supabaseResponse = NextResponse.next({
+    request,
+  })
 
   try {
-    let supabaseResponse = NextResponse.next({
-      request,
-    })
-
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -18,7 +16,7 @@ export async function updateSession(request: NextRequest) {
             return request.cookies.getAll()
           },
           setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+            cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
             supabaseResponse = NextResponse.next({
               request,
             })
@@ -28,19 +26,19 @@ export async function updateSession(request: NextRequest) {
       },
     )
 
-    console.log("[v0] updateSession: Getting user")
     const {
       data: { user },
-    } = await supabase.auth.getUser()
+    } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }))
 
-    console.log("[v0] updateSession: User", user ? "found" : "not found")
-    console.log("[v0] updateSession: Returning response")
-
-    return supabaseResponse
+    // Redirect to login if not authenticated (except for auth pages)
+    if (!user && !request.nextUrl.pathname.startsWith("/auth")) {
+      const url = request.nextUrl.clone()
+      url.pathname = "/"
+      return NextResponse.redirect(url)
+    }
   } catch (error) {
-    console.error("[v0] updateSession: Error", error)
-    return NextResponse.next({
-      request,
-    })
+    // The app will work without auth, just won't have protected routes
   }
+
+  return supabaseResponse
 }
