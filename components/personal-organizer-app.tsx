@@ -13,12 +13,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { LogOut } from "lucide-react"
 import { useLanguage } from "@/lib/language-context"
 import { createClient } from "@/lib/supabase/client"
-import {
-  verifyMasterPassword,
-  isMasterSessionValid,
-  setMasterSession,
-  clearMasterSession,
-} from "@/lib/auth/master-password"
 import { NotesSection } from "@/components/notes-section"
 import { DiarySection } from "@/components/diary-section"
 import { ScheduleSection } from "@/components/schedule-section"
@@ -29,7 +23,7 @@ import { RadioSection } from "@/components/radio-section"
 import { StatisticsSection } from "@/components/statistics-section"
 import { WeatherSection } from "@/components/weather-section"
 
-type AuthStep = "checking" | "master-password" | "login" | "signup" | "authenticated"
+type AuthStep = "checking" | "login" | "signup" | "authenticated"
 
 export type Note = {
   id: string
@@ -146,12 +140,7 @@ export type RadioStation = {
 export function PersonalOrganizerApp() {
   const router = useRouter()
   const { language, setLanguage, t } = useLanguage()
-  const [authStep, setAuthStep] = useState<AuthStep>(() => {
-    if (typeof window !== "undefined") {
-      return isMasterSessionValid() ? "checking" : "master-password"
-    }
-    return "checking"
-  })
+  const [authStep, setAuthStep] = useState<AuthStep>("checking")
   const [notes, setNotes] = useState<Note[]>([])
   const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([])
   const [scheduleEvents, setScheduleEvents] = useState<ScheduleEvent[]>([])
@@ -164,8 +153,6 @@ export function PersonalOrganizerApp() {
   const [radioStations, setRadioStations] = useState<RadioStation[]>([])
 
   const [userId, setUserId] = useState<string | undefined>(undefined)
-  const [masterPassword, setMasterPassword] = useState("")
-  const [masterPasswordError, setMasterPasswordError] = useState("")
   const [loginEmail, setLoginEmail] = useState("")
   const [loginPassword, setLoginPassword] = useState("")
   const [signupEmail, setSignupEmail] = useState("")
@@ -281,18 +268,6 @@ export function PersonalOrganizerApp() {
     }
   }, [authStep])
 
-  const handleMasterPasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setMasterPasswordError("")
-
-    if (verifyMasterPassword(masterPassword)) {
-      setMasterSession()
-      setAuthStep("login")
-    } else {
-      setMasterPasswordError(t("masterPasswordError"))
-    }
-  }
-
   const handleInlineLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setAuthError("")
@@ -341,8 +316,7 @@ export function PersonalOrganizerApp() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
-    clearMasterSession()
-    setAuthStep("master-password")
+    setAuthStep("login")
   }
 
   if (authStep === "checking") {
@@ -352,50 +326,6 @@ export function PersonalOrganizerApp() {
           <div className="mb-4 h-16 w-16 animate-spin rounded-full border-4 border-green-500 border-t-transparent mx-auto" />
           <p className="text-lg font-semibold text-gray-800">{t("loading")}</p>
         </div>
-      </div>
-    )
-  }
-
-  if (authStep === "master-password") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-green-50 to-blue-50 p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-center">{t("unlockApp")}</CardTitle>
-            <CardDescription className="text-center">{t("enterMasterPassword")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleMasterPasswordSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="master-password">{t("masterPassword")}</Label>
-                <Input
-                  id="master-password"
-                  type="password"
-                  value={masterPassword}
-                  onChange={(e) => setMasterPassword(e.target.value)}
-                  placeholder={t("enterMasterPassword")}
-                  required
-                />
-              </div>
-
-              {masterPasswordError && (
-                <Alert variant="destructive">
-                  <AlertDescription>{masterPasswordError}</AlertDescription>
-                </Alert>
-              )}
-
-              <Button type="submit" className="w-full bg-green-600 hover:bg-green-700">
-                {t("unlock")}
-              </Button>
-
-              <p className="text-sm text-center text-gray-600">
-                {t("twoStepSecurity")}
-                <br />
-                {t("step1Master")} → {t("step2Account")}
-              </p>
-            </form>
-          </CardContent>
-        </Card>
       </div>
     )
   }
