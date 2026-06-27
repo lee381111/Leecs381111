@@ -59,25 +59,23 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Forest Note" />
-        <script src="https://sdk.minepi.com/pi-sdk.js" async />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.addEventListener('error', function(e) {
-                if (e.message === 'ResizeObserver loop completed with undelivered notifications.' || 
-                    e.message === 'ResizeObserver loop limit exceeded') {
-                  e.stopImmediatePropagation();
-                  return false;
-                }
-              });
-            `,
-          }}
-        />
       </head>
       <body
         className={`font-sans antialiased`}
         style={{ background: "linear-gradient(135deg, rgb(220, 252, 231) 0%, rgb(220, 252, 231) 100%)" }}
       >
+        <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="afterInteractive" />
+        <Script id="resize-observer-error-handler" strategy="afterInteractive">
+          {`
+            window.addEventListener('error', function(e) {
+              if (e.message === 'ResizeObserver loop completed with undelivered notifications.' || 
+                  e.message === 'ResizeObserver loop limit exceeded') {
+                e.stopImmediatePropagation();
+                return false;
+              }
+            });
+          `}
+        </Script>
         {process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
           <Script
             async
